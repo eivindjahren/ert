@@ -72,6 +72,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_SUMMARY_ROW_GROUP_SIZE = 16384
+
 
 class EverestRealizationInfo(TypedDict):
     model_realization: int
@@ -966,8 +968,15 @@ class LocalEnsemble(BaseMode):
         output_path = self._realization_dir(realization)
         Path(output_path).mkdir(exist_ok=True)
 
+        row_group_size = None
+        if response_type == "summary":
+            data = data.sort(["response_key", "time"])
+            row_group_size = _SUMMARY_ROW_GROUP_SIZE
+
         self._storage._to_parquet_transaction(
-            output_path / f"{response_type}.parquet", data
+            output_path / f"{response_type}.parquet",
+            data,
+            row_group_size=row_group_size,
         )
 
         if not self.experiment._has_finalized_response_keys(response_type):
